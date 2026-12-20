@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memoization</title>
+</head>
+<body>
+    <h1>Memoization</h1>
+
+    <script>
+        function memoize(cbFunction) {
+            let cache = new Map();
+
+            return function(...args){
+                let key = JSON.stringify(args);
+                if (cache.has(key)) {
+                    console.log("return from cache : ", key);
+                    return cache.get(key);
+                }
+
+                console.log("calculating for : ", key);
+                cache.set(key, cbFunction(...args));
+                return cache.get(key);
+            }
+        }
+
+        function addition(...args) {
+            let sum = 0;
+            args.reduce((acc, curr) => {
+                sum = acc + curr;
+                return sum;
+            }, 0);
+            return sum;
+        }
+
+        let memoizeAddition = memoize(addition);
+
+        console.log(memoizeAddition(10, 20));
+        console.log(memoizeAddition(10, 30));
+        console.log(memoizeAddition(10, 20));
+
+    </script>
+</body>
+</html>

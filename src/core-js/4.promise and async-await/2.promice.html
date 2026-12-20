@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promise</title>
+</head>
+
+<body>
+    <div>
+        <h1>Promise.all vs Promise.allSettled</h1>
+        <p>Open the console — the middle request is built to fail on purpose.</p>
+        <dl style="max-width: 42rem; font-family: system-ui, sans-serif; line-height: 1.5;">
+            <dt><strong>Promise.all</strong></dt>
+            <dd>Waits for <em>every</em> promise. If <strong>any one</strong> rejects, the whole thing rejects — you get
+                <strong>no</strong> array of successes, only the first rejection (after all have settled for rejection
+                propagation rules). Think: “all must succeed or I abort.”
+            </dd>
+            <dt><strong>Promise.allSettled</strong></dt>
+            <dd>Waits until <em>each</em> promise either fulfills <strong>or</strong> rejects. You always get an array
+                of <code>{ status: 'fulfilled', value }</code> or <code>{ status: 'rejected', reason }</code> — one
+                entry per input. Think: “run everything and show me a report.”</dd>
+        </dl>
+    </div>
+
+    <script>
+        /** New array each time so all / allSettled do not share one shot at the same Promise instances. */
+        function makeThreeRequests() {
+
+
+            const getUser = fetch("https://jsonplaceholder.typicode.com/users/1")
+                .then((res) => {
+                    if (!res.ok) {
+                        throw new Error("Error in user API response");
+                    }
+                    return res.json();
+                })
+            // const getOrders = Promise.reject(new Error("Simulated: orders API failed"));
+            const getOrders = fetch('https://jsonplaceholder.typicode.com/posts/12')
+                .then((res) => {
+                    if (!res.ok) {
+                        throw new Error("Error in orders API response");
+                    }
+                    return res.json();
+                })
+            const getNotifications = fetch("https://jsonplaceholder.typicode.com/todos/1")
+                .then((res) => {
+                    if (!res.ok) {
+                        throw new Error("Error in notifications API response");
+                    }
+                    return res.json();
+                })
+            return [getUser, getOrders, getNotifications];
+        }
+
+        console.log("========== Promise.all ==========");
+        Promise.all(makeThreeRequests())
+            .then((results) => {
+                console.log("all — you only see this if every promise fulfilled:", results);
+            })
+            .catch((err) => {
+                console.error("all — .catch runs because at least one failed:", err.message);
+            });
+
+        // console.log("========== Promise.allSettled ==========");
+        // Promise.allSettled(makeThreeRequests()).then((results) => {
+            // console.log("allSettled — always get an array of outcome objects:");
+            // results.forEach((entry, i) => {
+            //     if (entry.status === "fulfilled") {
+            //         console.log(`  [${i}] fulfilled`, entry.value);
+            //     } else {
+            //         console.log(`  [${i}] rejected`, entry.reason?.message ?? entry.reason);
+            //     }
+            // });
+        // });
+    </script>
+</body>
+
+</html>
