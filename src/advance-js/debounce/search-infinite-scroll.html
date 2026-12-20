@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinite scroll</title>
+</head>
+
+<body>
+    <input id="searchInput" placeholder="Search users..." />
+    <ul id="results"></ul>
+    <div id="loader">Loading...</div>
+
+    <script>
+
+
+        function debounce(fn, delay = 500) {
+            let timer;
+
+            return function (...args) {
+                clearTimeout(timer);
+                timer = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+
+        function throttle(fn, delay = 300) {
+            let lastCall = 0;
+
+            return function (...args) {
+                const now = Date.now();
+
+                if (now - lastCall >= delay) {
+                    lastCall = now;
+                    fn.apply(this, args);
+                }
+            };
+        }
+
+
+        const input = document.getElementById("searchInput");
+        const results = document.getElementById("results");
+        const loader = document.getElementById("loader");
+
+        let page = 1;
+        let query = "";
+        let isLoading = false;
+        let hasMore = true;
+
+        // Mock API (replace with real API)
+        async function fetchUsers(search, pageNum) {
+            console.log("API CALL:", search, pageNum);
+
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    const data = Array.from({ length: 10 }, (_, i) => ({
+                        name: `${search}-User-${(pageNum - 1) * 10 + i + 1}`,
+                    }));
+
+                    resolve({
+                        data,
+                        hasMore: pageNum < 5, // simulate 5 pages
+                    });
+                }, 2000);
+            });
+        }
+
+        // Render results
+        function render(data, reset = false) {
+            if (reset) results.innerHTML = "";
+
+            data.forEach((item) => {
+                const li = document.createElement("li");
+                li.textContent = item.name;
+                results.appendChild(li);
+            });
+        }
+
+        // Load data
+        async function loadData(reset = false) {
+            if (isLoading || !hasMore) return;
+
+            isLoading = true;
+            loader.style.display = "block";
+
+            const res = await fetchUsers(query, page);
+
+            render(res.data, reset);
+
+            hasMore = res.hasMore;
+            isLoading = false;
+            loader.style.display = "none";
+
+            if (hasMore) page++;
+        }
+
+        // 🔹 Debounced Search
+        const handleSearch = debounce((e) => {
+            query = e.target.value;
+            page = 1;
+            hasMore = true;
+
+            loadData(true); // reset results
+        }, 500);
+
+        input.addEventListener("keyup", handleSearch);
+
+        // 🔹 Throttled Scroll
+        const handleScroll = throttle(() => {
+            const scrollTop = window.scrollY;
+            const windowHeight = window.innerHeight;
+            const fullHeight = document.body.offsetHeight;
+
+            // near bottom
+            if (scrollTop + windowHeight >= fullHeight - 50) {
+                loadData();
+            }
+        }, 300);
+
+        window.addEventListener("scroll", handleScroll);
+    </script>
+</body>
+
+</html>

@@ -1,5 +1,4 @@
 const BOOKS_URL = 'https://gist.githubusercontent.com/num-js/9708f53662a91b24fd92b23f3f7354e3/raw/acd3d76b9aaa8d8e5fcf5181f63e2a7e4bdfaa11/books.json';
-
 function fetchBooksData(bookTitle) {
     return new Promise((resolve, reject) => {
         fetch(BOOKS_URL)

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Debounce</title>
+</head>
+
+<body>
+    <div class="mt-12 flex items-center justify-center w-full">
+        <div>
+            <div>
+                <label class="leading-7 text-sm text-gray-600">Search User</label>
+            </div>
+            <div class="flex">
+                <input
+                    class="w-full bg-white rounded border border-gray-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-base outline-none text-gray-700 py-1 px-3 leading-8 transition-colors duration-200 ease-in-out"
+                    type="text" id="searchUserElem" onkeyup="searchUserInput(event)" />
+                <button class="border border-gray-300 text-white p-2 bg-blue-800" onclick="searchUserButton()">Search</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-8 flex items-center justify-center w-full">
+        <div id="searchedUserContainer"></div>
+    </div>
+
+    <script>
+        
+        function debounceFun(cbFunction, delay = 700) {
+            let timerId;
+            return function (...args) {
+                timerId && clearTimeout(timerId);
+                timerId = setTimeout(() => cbFunction(...args), delay);
+            }
+        }
+
+        let currentFetchController = null;
+
+        async function fetchUserData(value) {
+            if (!value) {
+                document.getElementById("searchedUserContainer").innerHTML = "";
+                return;
+            }
+
+            console.log("currentFetchController: ", currentFetchController);
+            if (currentFetchController) {
+                currentFetchController.abort();
+            }
+
+            currentFetchController = new AbortController();
+            
+
+            try {
+                const URL = `https://api.github.com/search/users?q=${value}`;
+                const res = await fetch(URL, { signal: currentFetchController.signal });
+                const data = await res.json();
+                console.log("data: ", data);
+
+                if (data?.items) {
+                    let searchedUserContainer = document.getElementById("searchedUserContainer");
+                    let usersHTML = ``;
+                    data.items?.forEach(item => {
+                        usersHTML += `<div>${item.login}</div>`;
+                    });
+                    searchedUserContainer.innerHTML = usersHTML;
+                }
+            } catch (err) {
+                if (err.name === "AbortError") {
+                    console.log("Fetch aborted");
+                    return;
+                }
+                console.error(err);
+            }
+        }
+
+        let debounceSearch = debounceFun((val)=>{
+            fetchUserData(val);
+        }, 1000);
+
+        function searchUserInput(event) {
+            debounceSearch(event.target.value)
+        }
+
+        function throttleFun(cbFunction, delay = 700) {
+            let isThrottling = false;
+            return function(...args){
+                if(isThrottling) return;
+                isThrottling = true;
+                cbFunction(...args);
+                setTimeout(() => {
+                    isThrottling =  false;
+                }, delay);
+            } 
+        }
+
+        let searchUserButtonThrottled = throttleFun((value)=>{
+            console.log("throttling: ", value);
+        }, 2000);
+
+        function searchUserButton() {
+            let searchUserElem = document.getElementById("searchUserElem");
+            searchUserButtonThrottled(searchUserElem.value);
+        }
+
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+</body>
+
+</html> 
